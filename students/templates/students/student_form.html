@@ -1,0 +1,56 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}{{ title }} | EDUTrack{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Student management</p><h1>{{ title }}</h1></div></div>
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+    <section class="panel mb-3">
+        <h2>Student information</h2>
+        <div class="student-form-grid">
+        {% for field in form %}
+        {% if field.name != 'academic_year' and field.name != 'grade' and field.name != 'stream' %}
+            <div class="{% if field.name == 'special_notes' %}field-wide{% endif %}">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+        {% endif %}
+        {% endfor %}
+        </div>
+    </section>
+    <section class="panel mb-3">
+        <h2>Guardian information</h2>
+        {{ guardian_formset.management_form }}
+        {% for error in guardian_formset.non_form_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+        <div class="row g-3">
+        {% for guardian_form in guardian_formset %}
+            <div class="col-lg-6"><fieldset class="guardian-entry">
+                <legend>Guardian {{ forloop.counter }}</legend>
+                {% for field in guardian_form %}
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                    <div class="form-check mb-2">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+                    {% else %}
+                    <div class="mb-2"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+                    {% endif %}
+                {% endfor %}
+            </fieldset></div>
+        {% endfor %}
+        </div>
+    </section>
+    <section class="panel mb-3">
+        <h2>Academic placement</h2>
+        <p class="text-muted">Grade and stream choices are validated against the selected school.</p>
+        <div class="student-form-grid">
+            <div><label class="form-label" for="{{ form.academic_year.id_for_label }}">Academic year</label>{{ form.academic_year }}{% for error in form.academic_year.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+            <div><label class="form-label" for="{{ form.grade.id_for_label }}">Grade</label>{{ form.grade }}{% for error in form.grade.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+            <div><label class="form-label" for="{{ form.stream.id_for_label }}">Stream</label>{{ form.stream }}{% for error in form.stream.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+        </div>
+    </section>
+    <button class="btn btn-primary" type="submit">Register student</button>
+    <a class="btn btn-outline-secondary" href="{% url 'students:student_list' %}">Cancel</a>
+</form>
+{{ placement_options|json_script:"placement-options" }}
+<script src="{% static 'students/js/placement.js' %}" defer></script>
+{% endblock %}

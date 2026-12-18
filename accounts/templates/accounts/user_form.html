@@ -1,0 +1,13 @@
+{% extends "accounts/base.html" %}
+{% block title %}{{ page_title }} | EDUTrack{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">User Management</p><h1>{{ page_title }}</h1></div></div>
+<section class="panel narrow-panel">
+    <form method="post">
+        {% csrf_token %}{{ form.as_p }}
+        {% if editing_user and editing_user.pk == user.pk %}<div class="alert alert-info">Protective rules prevent you from removing your own administrator role or deactivating this account.</div>{% endif %}
+        <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+        <a href="{% url 'user_list' %}" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</section>
+{% endblock %}

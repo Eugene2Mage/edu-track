@@ -1,0 +1,20 @@
+{% extends "accounts/base.html" %}
+{% load static %}
+{% block title %}Change placement | EDUTrack{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">{{ student.admission_number }}</p><h1>Change placement</h1></div></div>
+<section class="panel narrow-panel">
+    <p>Moving <strong>{{ student.full_name }}</strong> records a new enrolment and keeps the previous allocation in the history.</p>
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+        {% endfor %}
+        {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+        <button type="submit" class="btn btn-primary">Record placement change</button>
+        <a href="{% url 'students:student_profile' student.pk %}" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</section>
+{{ placement_options|json_script:"placement-options" }}
+<script src="{% static 'students/js/placement.js' %}" defer></script>
+{% endblock %}

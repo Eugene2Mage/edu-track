@@ -1,0 +1,17 @@
+{% extends "accounts/base.html" %}
+{% block title %}Dashboard | EDUTrack{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><p class="eyebrow">{% if school %}{{ school.name }}{% else %}Overview{% endif %}</p><h1>Dashboard</h1></div>
+    <a href="{% url 'password_change' %}" class="btn btn-outline-primary">Change password</a>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="stat-card"><span>Active academic year</span><strong class="stat-text">{{ active_academic_year.name|default:"Not set" }}</strong></div></div>
+    <div class="col-md-4"><div class="stat-card"><span>Active term</span><strong class="stat-text">{{ active_term.get_name_display|default:"Not set" }}</strong></div></div>
+    <div class="col-md-4"><div class="stat-card"><span>Grades</span><strong>{{ grade_count }}</strong></div></div>
+</div>
+<div class="row g-3">
+    <div class="col-lg-8"><section class="panel"><h2>Academic structure</h2><div class="row g-3"><div class="col-sm-6"><strong>{{ stream_count }}</strong><p class="empty-state">Active streams</p></div><div class="col-sm-6"><strong>{{ subject_count }}</strong><p class="empty-state">Active subjects</p></div></div>{% if not school %}<p class="empty-state mt-3">School profile has not been configured yet.</p>{% endif %}</section></div>
+    <div class="col-lg-4"><section class="panel"><h2>Notifications</h2><p class="empty-state">No new notifications.</p></section></div>
+</div>
+{% endblock %}

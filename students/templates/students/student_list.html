@@ -1,0 +1,55 @@
+{% extends "accounts/base.html" %}
+{% block title %}Students | EDUTrack{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><p class="eyebrow">Learner records</p><h1>Students</h1></div>
+    {% if can_manage %}<a href="{% url 'students:student_create' %}" class="btn btn-primary">Register student</a>{% endif %}
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><div class="stat-card"><span>Total students</span><strong>{{ total_students }}</strong></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card"><span>Active</span><strong>{{ active_students }}</strong></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card"><span>Inactive</span><strong>{{ inactive_students }}</strong></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="stat-card"><span>Enrolled in active year</span><strong>{{ active_year_students }}</strong></div></div>
+</div>
+<div class="row g-3 mb-4">
+    {% for item in grades_summary %}
+    <div class="col-sm-6 col-lg-3"><div class="stat-card"><span>{{ item.grade__name }}</span><strong>{{ item.student_count }}</strong></div></div>
+    {% empty %}
+    <div class="col-12"><div class="panel empty-state">No active grade enrolments yet.</div></div>
+    {% endfor %}
+</div>
+<section class="panel">
+    <form method="get" class="student-filters">
+        <input type="search" name="search" value="{{ search }}" class="form-control" placeholder="Admission number or student name">
+        <select name="school" class="form-select"><option value="">All schools</option>{% for item in schools %}<option value="{{ item.pk }}" {% if selected_school == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
+        <select name="grade" class="form-select"><option value="">All grades</option>{% for item in grades %}<option value="{{ item.pk }}" {% if selected_grade == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>
+        <select name="stream" class="form-select"><option value="">All streams</option>{% for item in streams %}<option value="{{ item.pk }}" {% if selected_stream == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.grade.name }} {{ item.name }}</option>{% endfor %}</select>
+        <select name="academic_year" class="form-select"><option value="">All academic years</option>{% for item in academic_years %}<option value="{{ item.pk }}" {% if selected_year == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.school.name }} / {{ item.name }}</option>{% endfor %}</select>
+        <select name="status" class="form-select"><option value="">All statuses</option><option value="active" {% if status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option></select>
+        <button type="submit" class="btn btn-outline-primary">Filter</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Admission number</th><th>Student</th><th>School</th><th>Current placement</th><th>Status</th></tr></thead>
+            <tbody>
+            {% for student in page_obj %}
+            <tr>
+                <td>{{ student.admission_number }}</td>
+                <td><a href="{% url 'students:student_profile' student.pk %}">{{ student.full_name }}</a></td>
+                <td>{{ student.school.name }}</td>
+                <td>{% if student.current_enrolment %}{{ student.current_enrolment.grade.name }} {{ student.current_enrolment.stream.name }} ({{ student.current_enrolment.academic_year.name }}){% else %}Not enrolled{% endif %}</td>
+                <td>{% if student.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+            </tr>
+            {% empty %}<tr><td colspan="5" class="empty-state">No students match the current filters.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Student pagination"><ul class="pagination justify-content-end mb-0">
+        {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&search={{ search }}&school={{ selected_school }}&grade={{ selected_grade }}&stream={{ selected_stream }}&academic_year={{ selected_year }}&status={{ status }}">Previous</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&search={{ search }}&school={{ selected_school }}&grade={{ selected_grade }}&stream={{ selected_stream }}&academic_year={{ selected_year }}&status={{ status }}">Next</a></li>{% endif %}
+    </ul></nav>
+    {% endif %}
+</section>
+{% endblock %}

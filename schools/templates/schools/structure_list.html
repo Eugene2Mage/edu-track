@@ -1,0 +1,47 @@
+{% extends "accounts/base.html" %}
+{% load school_tags %}
+{% block title %}{{ title }} | EDUTrack{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><p class="eyebrow">School and academics</p><h1>{{ title }}</h1></div>
+    {% if can_manage %}<a class="btn btn-primary" href="{% url 'schools:structure_create' resource=resource %}">Add</a>{% endif %}
+</div>
+<section class="panel">
+    <form method="get" class="filter-form">
+        <input type="search" name="search" value="{{ search }}" class="form-control" placeholder="Search {{ title|lower }}">
+        <select name="status" class="form-select"><option value="">All statuses</option><option value="active" {% if status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option></select>
+        <button class="btn btn-outline-primary" type="submit">Search</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr>{% for column in columns %}<th>{{ column|field_label }}</th>{% endfor %}{% if can_manage %}<th>Actions</th>{% endif %}</tr></thead>
+            <tbody>
+            {% for record in page_obj %}
+            <tr>
+                {% for column in columns %}
+                <td>{% if column == 'is_active' %}{% if record.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}{% else %}{{ record|field_value:column|default:"-" }}{% endif %}</td>
+                {% endfor %}
+                {% if can_manage %}
+                <td class="text-nowrap">
+                    <a class="btn btn-sm btn-outline-secondary" href="{% url 'schools:structure_edit' resource=resource pk=record.pk %}">Edit</a>
+                    <form class="d-inline" method="post" action="{% url 'schools:structure_toggle' resource=resource pk=record.pk %}" onsubmit="return confirm('Change this record status?')">
+                        {% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">{% if record.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+                    </form>
+                </td>
+                {% endif %}
+            </tr>
+            {% empty %}<tr><td colspan="8" class="empty-state">No {{ title|lower }} found yet.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Pagination">
+        <ul class="pagination justify-content-end mb-0">
+            {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&search={{ search }}&status={{ status }}">Previous</a></li>{% endif %}
+            <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&search={{ search }}&status={{ status }}">Next</a></li>{% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</section>
+{% endblock %}

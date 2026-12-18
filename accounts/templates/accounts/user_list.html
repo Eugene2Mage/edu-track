@@ -1,0 +1,23 @@
+{% extends "accounts/base.html" %}
+{% block title %}User Management | EDUTrack{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Administration</p><h1>User Management</h1></div><a href="{% url 'user_create' %}" class="btn btn-primary">Create user</a></div>
+<section class="panel">
+    <form method="get" class="filter-form">
+        <input type="search" name="search" value="{{ search }}" class="form-control" placeholder="Search username or name">
+        <select name="role" class="form-select"><option value="">All roles</option>{% for value, label in roles %}<option value="{{ value }}" {% if selected_role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        <select name="status" class="form-select"><option value="">All statuses</option><option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option><option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inactive</option></select>
+        <button class="btn btn-outline-primary" type="submit">Filter</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for account in users %}
+            <tr><td><strong>{{ account.username }}</strong><br><small>{{ account.email }}</small></td><td>{{ account.get_full_name|default:"-" }}</td><td>{{ account.get_role_display }}</td><td>{% if account.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td><td class="text-end"><a href="{% url 'user_edit' account.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a> <a href="{% url 'user_password_reset' account.pk %}" class="btn btn-sm btn-outline-primary">Reset password</a></td></tr>
+            {% empty %}<tr><td colspan="5" class="empty-state">No users match this search.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
