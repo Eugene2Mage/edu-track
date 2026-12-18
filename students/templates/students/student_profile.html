@@ -13,7 +13,7 @@
 <div class="row g-3">
     <div class="col-lg-5">
         <section class="panel mb-3">
-            {% if student.profile_photo %}<img class="student-photo" src="{{ student.profile_photo.url }}" alt="Photo of {{ student.full_name }}">{% endif %}
+            {% if student.profile_photo %}<img class="student-photo" src="{% url 'students:student_photo' student.pk %}" alt="Photo of {{ student.full_name }}">{% endif %}
             <h2>Personal details</h2>
             <dl class="profile-grid">
                 <dt>Admission number</dt><dd>{{ student.admission_number }}</dd>

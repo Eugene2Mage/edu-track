@@ -130,6 +130,7 @@ STATICFILES_DIRS = [BASE_DIR / 'accounts' / 'static']
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+STUDENT_PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
 
 AUTH_USER_MODEL = 'accounts.User'
 

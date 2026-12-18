@@ -1,4 +1,7 @@
+import mimetypes
+
 from django.contrib import messages
+from django.http import FileResponse, Http404
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -263,6 +266,20 @@ def student_profile(request, pk):
         'can_view_sensitive': can_view_sensitive,
         'can_manage': request.user.is_superuser or request.user.role in MANAGER_ROLES,
     })
+
+
+@student_view_required
+@require_http_methods(['GET'])
+def student_photo(request, pk):
+    student = get_object_or_404(_student_queryset_for_user(request.user), pk=pk)
+    if not student.profile_photo:
+        raise Http404
+
+    content_type = mimetypes.guess_type(student.profile_photo.name)[0] or 'application/octet-stream'
+    response = FileResponse(student.profile_photo.open('rb'), content_type=content_type)
+    response['Cache-Control'] = 'private, no-store'
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
 
 
 @student_manager_required

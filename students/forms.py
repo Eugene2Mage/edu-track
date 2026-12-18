@@ -31,7 +31,7 @@ class StudentRegistrationForm(forms.ModelForm):
         widgets = {
             'date_of_birth': forms.DateInput(attrs={'type': 'date'}),
             'date_of_admission': forms.DateInput(attrs={'type': 'date'}),
-            'profile_photo': forms.ClearableFileInput(attrs={'accept': 'image/*'}),
+            'profile_photo': forms.FileInput(attrs={'accept': 'image/*'}),
             'special_notes': forms.Textarea(attrs={'rows': 3}),
         }
 
@@ -100,7 +100,7 @@ class StudentUpdateForm(forms.ModelForm):
         widgets = {
             'date_of_birth': forms.DateInput(attrs={'type': 'date'}),
             'date_of_admission': forms.DateInput(attrs={'type': 'date'}),
-            'profile_photo': forms.ClearableFileInput(attrs={'accept': 'image/*'}),
+            'profile_photo': forms.FileInput(attrs={'accept': 'image/*'}),
             'special_notes': forms.Textarea(attrs={'rows': 3}),
         }
 

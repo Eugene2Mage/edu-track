@@ -6,6 +6,8 @@ from django.utils import timezone
 
 from schools.models import AcademicYear, Grade, School, Stream
 
+from .storage import PrivateStudentPhotoStorage
+
 
 class Student(models.Model):
     class Gender(models.TextChoices):
@@ -22,7 +24,11 @@ class Student(models.Model):
     date_of_birth = models.DateField()
     gender = models.CharField(max_length=20, choices=Gender.choices)
     date_of_admission = models.DateField()
-    profile_photo = models.ImageField(upload_to='student-photos/', blank=True)
+    profile_photo = models.ImageField(
+        upload_to='student-photos/',
+        storage=PrivateStudentPhotoStorage(),
+        blank=True,
+    )
     previous_school = models.CharField(max_length=200, blank=True)
     special_notes = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)

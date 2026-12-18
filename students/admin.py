@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django import forms
+from django.db import models
 
 from accounts.models import User
 
@@ -36,6 +38,9 @@ class StudentAdmin(StudentDataAdmin):
     list_display = ('admission_number', 'first_name', 'last_name', 'school', 'is_active')
     list_filter = ('school', 'is_active', 'gender')
     search_fields = ('admission_number', 'first_name', 'middle_name', 'last_name')
+    formfield_overrides = {
+        models.ImageField: {'widget': forms.FileInput(attrs={'accept': 'image/*'})},
+    }
 
 
 @admin.register(Guardian)

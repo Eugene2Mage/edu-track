@@ -1,11 +1,14 @@
 from datetime import date
-from io import StringIO
+from io import BytesIO, StringIO
+from pathlib import Path
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.management import call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from PIL import Image
 
 from accounts.models import User
 from schools.models import AcademicYear, Grade, School, Stream
@@ -438,6 +441,36 @@ class StudentViewTests(StudentFixtureMixin, TestCase):
         status_response = self.client.post(reverse('students:student_toggle_status', args=[self.student.pk]))
         self.assertEqual(edit_response.status_code, 403)
         self.assertEqual(status_response.status_code, 403)
+
+    def test_student_photo_is_private_and_requires_student_access(self):
+        self.create_enrolment()
+        self.east.class_teacher = self.teacher
+        self.east.save(update_fields=('class_teacher',))
+        image_buffer = BytesIO()
+        Image.new('RGB', (2, 2), color='blue').save(image_buffer, format='PNG')
+        self.student.profile_photo.save(
+            'learner.png',
+            SimpleUploadedFile(
+                'learner.png',
+                image_buffer.getvalue(),
+                content_type='image/png',
+            ),
+        )
+        self.addCleanup(self.student.profile_photo.delete, save=False)
+        private_root = Path(settings.STUDENT_PRIVATE_MEDIA_ROOT).resolve()
+        self.assertIn(private_root, Path(self.student.profile_photo.path).resolve().parents)
+
+        self.client.force_login(self.teacher)
+        photo_url = reverse('students:student_photo', args=[self.student.pk])
+        response = self.client.get(photo_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Cache-Control'], 'private, no-store')
+        self.assertEqual(response['X-Content-Type-Options'], 'nosniff')
+        response.close()
+
+        self.client.logout()
+        self.assertEqual(self.client.get(photo_url).status_code, 302)
+        self.assertEqual(self.client.get(self.student.profile_photo.url).status_code, 404)
 
 
 class DemoSeedCommandTests(TestCase):
