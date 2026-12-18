@@ -12,10 +12,19 @@ class SeedCounts:
     def __init__(self):
         self.created = {}
         self.reused = {}
+        self.created_records = set()
+        self.reused_records = set()
 
-    def record(self, model_name, created):
-        target = self.created if created else self.reused
-        target[model_name] = target.get(model_name, 0) + 1
+    def record(self, model_name, created, instance):
+        record_key = (model_name, instance.pk)
+        if record_key in self.created_records or record_key in self.reused_records:
+            return
+        if created:
+            self.created_records.add(record_key)
+            self.created[model_name] = self.created.get(model_name, 0) + 1
+        else:
+            self.reused_records.add(record_key)
+            self.reused[model_name] = self.reused.get(model_name, 0) + 1
 
 
 class Command(BaseCommand):
@@ -40,7 +49,7 @@ class Command(BaseCommand):
                     'is_active': True,
                 },
             )
-            self.counts.record('School', created)
+            self.counts.record('School', created, school)
             if not created:
                 self.stdout.write('KPS-001 already exists; reusing it without changing its profile.')
 
@@ -76,7 +85,7 @@ class Command(BaseCommand):
     def _get_academic_year(self, school):
         existing = AcademicYear.objects.filter(school=school, name='2027').first()
         if existing:
-            self.counts.record('Academic year', False)
+            self.counts.record('Academic year', False, existing)
             return existing
 
         has_other_active_year = AcademicYear.objects.filter(
@@ -92,7 +101,7 @@ class Command(BaseCommand):
                 'is_active': not has_other_active_year,
             },
         )
-        self.counts.record('Academic year', created)
+        self.counts.record('Academic year', created, year)
         if has_other_active_year:
             self.warnings.append(
                 'A different academic year is already active for KPS-001; 2027 was created inactive to preserve it.'
@@ -100,14 +109,21 @@ class Command(BaseCommand):
         return year
 
     def _get_terms(self, year):
-        dates = (
+        date_ranges = (
             (Term.Name.TERM_1, date(2027, 1, 1), date(2027, 4, 30)),
             (Term.Name.TERM_2, date(2027, 5, 1), date(2027, 8, 31)),
             (Term.Name.TERM_3, date(2027, 9, 1), date(2027, 12, 31)),
         )
         active_term_exists = Term.objects.filter(academic_year=year, is_active=True).exists()
         result = {}
-        for name, start_date, end_date in dates:
+        for name, desired_start, desired_end in date_ranges:
+            start_date = max(desired_start, year.start_date)
+            end_date = min(desired_end, year.end_date)
+            if start_date > end_date:
+                self.warnings.append(
+                    f'{name.label} could not be seeded because its sample date range is outside the existing 2027 academic year.'
+                )
+                continue
             term, created = Term.objects.get_or_create(
                 academic_year=year,
                 name=name,
@@ -117,12 +133,15 @@ class Command(BaseCommand):
                     'is_active': name == Term.Name.TERM_1 and not active_term_exists,
                 },
             )
-            self.counts.record('Term', created)
+            self.counts.record('Term', created, term)
             result[name] = term
-        if active_term_exists and not result[Term.Name.TERM_1].is_active:
+        term_one = result.get(Term.Name.TERM_1)
+        if active_term_exists and (term_one is None or not term_one.is_active):
             self.warnings.append(
                 'A term is already active for 2027; existing term activity was preserved.'
             )
+        if term_one is None:
+            self.warnings.append('Term 1 could not be created within the existing academic year date range.')
         return result
 
     def _get_grades_and_streams(self, school):
@@ -154,7 +173,7 @@ class Command(BaseCommand):
                     self.warnings.append(
                         f'Reused existing grade {grade.name} for the Grade {level} slot; its level order was not changed.'
                     )
-            self.counts.record('Grade', created)
+            self.counts.record('Grade', created, grade)
             grades[level] = grade
 
             for stream_name in ('East', 'West'):
@@ -163,7 +182,7 @@ class Command(BaseCommand):
                     name=stream_name,
                     defaults={'school': school, 'is_active': True},
                 )
-                self.counts.record('Stream', stream_created)
+                self.counts.record('Stream', stream_created, stream)
                 streams[(level, stream_name)] = stream
         return grades, streams
 
@@ -226,7 +245,7 @@ class Command(BaseCommand):
                         is_active=True,
                     )
                     created = True
-                self.counts.record('Subject', created)
+                self.counts.record('Subject', created, subject)
 
                 assignment, assignment_created = ClassSubject.objects.get_or_create(
                     grade=grade,
@@ -234,14 +253,20 @@ class Command(BaseCommand):
                     academic_year=year,
                     defaults={'teacher': teacher, 'is_active': True},
                 )
-                self.counts.record('Class subject', assignment_created)
+                self.counts.record('Class subject', assignment_created, assignment)
 
     def _get_students(self, school, year, grades, streams):
+        desired_admission_date = date(2027, 1, 4)
+        demo_admission_date = (
+            desired_admission_date
+            if year.start_date <= desired_admission_date <= year.end_date
+            else year.start_date
+        )
         for index in range(1, 19):
             grade_level = ((index - 1) // 2) + 1
             stream_name = 'East' if index % 2 else 'West'
             admission_number = f'KPS-DEMO-2027-{index:03d}'
-            date_of_admission = date(2027, 1, 4)
+            date_of_admission = demo_admission_date
             student, created = Student.objects.get_or_create(
                 school=school,
                 admission_number=admission_number,
@@ -249,7 +274,11 @@ class Command(BaseCommand):
                     'first_name': 'Demo',
                     'middle_name': 'Learner',
                     'last_name': f'{index:03d}',
-                    'date_of_birth': date(2020 - grade_level, 1, 1),
+                    'date_of_birth': date(
+                        date_of_admission.year - (6 + grade_level - 1),
+                        1,
+                        1,
+                    ),
                     'gender': Student.Gender.FEMALE if index % 2 else Student.Gender.MALE,
                     'date_of_admission': date_of_admission,
                     'previous_school': '',
@@ -257,7 +286,7 @@ class Command(BaseCommand):
                     'is_active': True,
                 },
             )
-            self.counts.record('Student', created)
+            self.counts.record('Student', created, student)
 
             _enrolment, enrolment_created = StudentEnrolment.objects.get_or_create(
                 student=student,
@@ -266,11 +295,11 @@ class Command(BaseCommand):
                 defaults={
                     'grade': grades[grade_level],
                     'stream': streams[(grade_level, stream_name)],
-                    'enrolment_date': date_of_admission,
+                    'enrolment_date': max(date_of_admission, year.start_date),
                     'remarks': 'Fictional KPS-001 demonstration enrolment.',
                 },
             )
-            self.counts.record('Student enrolment', enrolment_created)
+            self.counts.record('Student enrolment', enrolment_created, _enrolment)
 
             family_number = (index + 1) // 2
             for guardian_number, role in ((1, 'A'), (2, 'B')):
@@ -285,7 +314,7 @@ class Command(BaseCommand):
                         'occupation': 'Demonstration data',
                     },
                 )
-                self.counts.record('Guardian', guardian_created)
+                self.counts.record('Guardian', guardian_created, guardian)
                 link, link_created = StudentGuardian.objects.get_or_create(
                     student=student,
                     guardian=guardian,
@@ -296,4 +325,4 @@ class Command(BaseCommand):
                         'is_emergency_contact': guardian_number == 1,
                     },
                 )
-                self.counts.record('Student-guardian link', link_created)
+                self.counts.record('Student-guardian link', link_created, link)

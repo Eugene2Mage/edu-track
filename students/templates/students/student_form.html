@@ -24,7 +24,7 @@
         <h2>Guardian information</h2>
         {{ guardian_formset.management_form }}
         {% for error in guardian_formset.non_form_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
-        <div class="row g-3">
+        <div class="row g-3" id="guardian-form-list">
         {% for guardian_form in guardian_formset %}
             <div class="col-lg-6"><fieldset class="guardian-entry">
                 <legend>Guardian {{ forloop.counter }}</legend>
@@ -38,6 +38,19 @@
             </fieldset></div>
         {% endfor %}
         </div>
+        <template id="guardian-form-template">
+            <div class="col-lg-6"><fieldset class="guardian-entry">
+                <legend>Guardian</legend>
+                {% for field in guardian_formset.empty_form %}
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                    <div class="form-check mb-2">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+                    {% else %}
+                    <div class="mb-2"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+                    {% endif %}
+                {% endfor %}
+            </fieldset></div>
+        </template>
+        <button type="button" class="btn btn-outline-primary mt-3" id="add-guardian">Add another guardian</button>
     </section>
     <section class="panel mb-3">
         <h2>Academic placement</h2>
@@ -53,4 +66,5 @@
 </form>
 {{ placement_options|json_script:"placement-options" }}
 <script src="{% static 'students/js/placement.js' %}" defer></script>
+<script src="{% static 'students/js/registration.js' %}" defer></script>
 {% endblock %}
